@@ -12,10 +12,10 @@ Work in the repository the report concerns, or the current repository when none 
 A report can also be a GitHub repository advisory in the `draft` or `triage` state: one the user names by GHSA ID or
 URL, or all of them when the user asks to work from the repository's drafts
 (`gh api --paginate "repos/{owner}/{repo}/security-advisories?state=draft&per_page=100"`, then `state=triage` for
-privately reported ones; without `--paginate` the API stops at 30). Read
-each with `gh api repos/{owner}/{repo}/security-advisories/{ghsa_id}`; its description and credits are the report, and
-its GHSA ID is the report identifier unless the reporter gave their own. The same process applies; only filing differs,
-as **Advisory** and **Issue** describe.
+privately reported ones; without `--paginate` the API stops at 30). Read each with
+`gh api repos/{owner}/{repo}/security-advisories/{ghsa_id}`; its description and credits are the report, and its GHSA ID
+is the report identifier unless the reporter gave their own. The same process applies; only filing differs, as
+**Advisory** and **Issue** describe.
 
 ## Triage
 
@@ -48,10 +48,10 @@ as **Advisory** and **Issue** describe.
      _unlikely_ (needs a precondition few users have, or one that already grants most of what the attacker gains).
      Ground the rating in how the project is used: its documentation, issue history, and the defaults a typical user
      runs with.
-6. Group the valid findings by root cause, across all reports and every existing advisory from step 2. Findings that
-   one change fixes are one finding from here on, even when different reporters filed them separately; keep every
-   reporter's identifier and credit with it. A finding that shows a published advisory's fix is incomplete stays its
-   own finding and names that advisory.
+6. Group the valid findings by root cause, across all reports and every existing advisory from step 2. Findings that one
+   change fixes are one finding from here on, even when different reporters filed them separately; keep every reporter's
+   identifier and credit with it. A finding that shows a published advisory's fix is incomplete stays its own finding
+   and names that advisory.
 7. Present the classification to the user, one line per finding with its verdict, both ratings, the deciding evidence,
    and the reports merged into it, before opening anything. Proceed without waiting unless the user asks to stop; a
    later disagreement reclassifies the finding.
@@ -80,6 +80,13 @@ ships the fix.
 When the finding came from an existing advisory, edit that advisory instead of opening a new one: PATCH it with the same
 fields, rewriting `summary` and `description` into the structure below and keeping the reporter's material (their
 reproducer, evidence and identifier) inside it. Keep its `credits`, and leave its state alone; never publish it.
+
+Never leave two open advisories for one finding. When an open draft or triage advisory already covers the finding,
+update it rather than opening another. When several advisories report the same finding, keep the one received first as
+the canonical advisory: merge the others' reporter material, identifiers and `credits` into it, then close each of the
+others with a comment `Duplicate of <canonical advisory URL>; the report and credit are merged there.`, posted and
+closed as **Issue** describes. A finding that reopens a published advisory's flaw gets its own advisory that links the
+published one as an incomplete fix.
 
 Write the body to a file and pass it as JSON; never inline it in the shell. Once the fix PR exists, update the advisory
 with `gh api -X PATCH repos/{owner}/{repo}/security-advisories/{ghsa_id} --input advisory.json` to add the fix paragraph
@@ -130,7 +137,9 @@ Write the comment to a file and post it with
 `gh api -X POST repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments -F body=@<file>`; if that endpoint refuses,
 add the same text to the description under `## Triage outcome` instead. Then close the advisory with
 `gh api -X PATCH repos/{owner}/{repo}/security-advisories/{ghsa_id} -f state=closed`, and give its link, plus the issue
-link for a bug, in the report. These closing comments are the only comments the skill posts without asking.
+link for a bug, in the report. These closing comments, and the duplicate comments **Advisory** describes, are the only
+comments the skill posts without asking. A bug merged from several advisories gets one issue, and each advisory's
+closing comment links it.
 
 ## PR
 
@@ -155,7 +164,8 @@ Follow `/pr` on brevity, short examples, inline links and diagrams:
    matches an existing rule or an upstream tool's behavior (linked) where it does.
 4. **Impact paragraph**: what users, callers and each platform observe now, including new errors, one-off costs such as
    a cache refresh, and the cases the fix does not cover.
-5. **Closing line**: `Reported by <reporter>: <report id>.`
+5. **Closing line**: `Reported by <reporter>: <report id>.`, listing every reporter and identifier merged into the
+   finding.
 
 Keep exploit material out of the public PR: the reproducer files and step-by-step attack recipe stay in the private
 advisory. The PR explains the flaw well enough to review the fix.
