@@ -50,14 +50,16 @@ type.
 
 ## Description Format
 
-Keep it short and to the point: lead with the change and its effect, say each fact once, and cut filler, hedging and
-restated context. Illustrate with a real example from the work, such as the config that failed, the command run or its
-actual output, never an invented one. A diagram follows **Diagrams** below: only when it explains faster than prose.
+Keep it short and to the point: lead with the change and its effect, say each fact once, and cut filler, hedging,
+restated context and decorative prose. A sentence that names no fact, link or example goes. Every description carries at
+least one short example from the work, a few lines in a fenced block: the config, call or command that misbehaved and
+what it does now, or its actual output. Never invent one. A diagram follows **Diagrams** below: only for a topic complex
+enough that prose struggles, such as several components, an ordering or a branch; a simple change gets none.
 
 Use plain words a newcomer follows and explain technical jargon instead of assuming it: spell out shorthand such as
-`deps` or `TTL` (`dependencies`, `time to live`), and expand an acronym the reader may not know on first use. Link what
-you mention where you mention it, on the words that name it (the issue, the code line, the upstream documentation),
-never in a separate list of links.
+`deps` or `TTL` (`dependencies`, `time to live`), and expand an acronym the reader may not know on first use. Link
+generously: put a link on the words that name each issue, PR, upstream documentation page, standard, man page or tool at
+its first mention, so most sentences carry one, and never collect links in a separate list.
 
 Prefer paragraphs. When the content is a set of parallel items (rollout steps, open questions, options), distill it into
 a short bullet list instead. Use rich formatting where it makes a paragraph easier to read: **bold** for the one term a

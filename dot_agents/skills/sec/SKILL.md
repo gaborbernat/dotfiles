@@ -11,7 +11,8 @@ Work in the repository the report concerns, or the current repository when none 
 
 A report can also be a GitHub repository advisory in the `draft` or `triage` state: one the user names by GHSA ID or
 URL, or all of them when the user asks to work from the repository's drafts
-(`gh api "repos/{owner}/{repo}/security-advisories?state=draft"`, then `state=triage` for privately reported ones). Read
+(`gh api --paginate "repos/{owner}/{repo}/security-advisories?state=draft&per_page=100"`, then `state=triage` for
+privately reported ones; without `--paginate` the API stops at 30). Read
 each with `gh api repos/{owner}/{repo}/security-advisories/{ghsa_id}`; its description and credits are the report, and
 its GHSA ID is the report identifier unless the reporter gave their own. The same process applies; only filing differs,
 as **Advisory** and **Issue** describe.
@@ -20,9 +21,10 @@ as **Advisory** and **Issue** describe.
 
 1. Split the report into findings. Keep the reporter's identifier for each (for example `ANT-2026-UK90QC27`) and the
    version or commit it was tested against.
-2. Before validating, search the repository's existing advisories (`gh api repos/{owner}/{repo}/security-advisories`),
-   open and closed issues, and open PRs for each finding. Report a finding already tracked to the user with its link,
-   and do not open it again. An advisory that is itself the report does not count as tracking its own finding.
+2. Before validating, search the repository's existing advisories in every state (draft, triage, published and closed;
+   `gh api --paginate "repos/{owner}/{repo}/security-advisories?per_page=100"`), open and closed issues, and open PRs
+   for each finding. Report a finding already tracked to the user with its link, and do not open it again. An advisory
+   that is itself the report does not count as tracking its own finding.
 3. Validate each finding against the code, never against the report's own narrative. Read the code path at the reported
    commit and at the default branch head, then reproduce the behavior in an isolated worktree: run the reporter's
    reproducer when one exists, otherwise write the smallest one that shows the claimed effect. Read a reporter's
@@ -46,13 +48,18 @@ as **Advisory** and **Issue** describe.
      _unlikely_ (needs a precondition few users have, or one that already grants most of what the attacker gains).
      Ground the rating in how the project is used: its documentation, issue history, and the defaults a typical user
      runs with.
-6. Present the classification to the user, one line per finding with its verdict, both ratings, and the deciding
-   evidence, before opening anything. Proceed without waiting unless the user asks to stop; a later disagreement
-   reclassifies the finding.
+6. Group the valid findings by root cause, across all reports and every existing advisory from step 2. Findings that
+   one change fixes are one finding from here on, even when different reporters filed them separately; keep every
+   reporter's identifier and credit with it. A finding that shows a published advisory's fix is incomplete stays its
+   own finding and names that advisory.
+7. Present the classification to the user, one line per finding with its verdict, both ratings, the deciding evidence,
+   and the reports merged into it, before opening anything. Proceed without waiting unless the user asks to stop; a
+   later disagreement reclassifies the finding.
 
 Finish triage for every finding before filing anything, then work in three phases, each one complete for all findings
 before the next starts: validate, file (an **Advisory** for each vulnerability, an **Issue** for each bug), then fix
-through one **PR** per finding.
+through one **PR** per finding. A finding is a root cause after step 6, so one advisory, one issue and one PR can carry
+several reports.
 
 ## Advisory
 
@@ -134,17 +141,21 @@ documentation page the fix makes inaccurate. Run `/simp` over the diff and the r
 
 Open one public PR per finding with `/pr`, and write its body the way `/pr` asks: from the product owner's point of
 view, not the code's. The code documents itself; a reviewer reads the mechanism in the diff, and the full write-up lives
-in the private advisory or the public issue. Leave out function names, line permalinks and step-by-step mechanics:
+in the private advisory or the public issue. Leave out function names, line permalinks and step-by-step mechanics.
+Follow `/pr` on brevity, short examples, inline links and diagrams:
 
 1. **Opening paragraph**: who was affected, under which setup, and what they could suffer or another user could do to
-   them, then what holds once this merges. A vulnerability ends the paragraph with
-   `This addresses [draft advisory <report id>](<advisory URL>).` A link to a draft advisory only works for people who
-   can see it; that is intended. A bug ends it with `Fixes #<issue>.` so the merge closes the issue.
-2. **Architecture paragraph**: which component now takes on which responsibility, in a sentence or two, and how that
+   them, then what holds once this merges. Link the standard, upstream behavior or earlier PR each claim rests on. A
+   vulnerability ends the paragraph with `This addresses [draft advisory <report id>](<advisory URL>).` A link to a
+   draft advisory only works for people who can see it; that is intended. A bug ends it with `Fixes #<issue>.` so the
+   merge closes the issue.
+2. **Example**: a fenced block of a few lines showing the affected call, config or layout and what it gives before and
+   after the fix. It shows the symptom, never the attack steps.
+3. **Architecture paragraph**: which component now takes on which responsibility, in a sentence or two, and how that
    matches an existing rule or an upstream tool's behavior (linked) where it does.
-3. **Impact paragraph**: what users, callers and each platform observe now, including new errors, one-off costs such as
+4. **Impact paragraph**: what users, callers and each platform observe now, including new errors, one-off costs such as
    a cache refresh, and the cases the fix does not cover.
-4. **Closing line**: `Reported by <reporter>: <report id>.`
+5. **Closing line**: `Reported by <reporter>: <report id>.`
 
 Keep exploit material out of the public PR: the reproducer files and step-by-step attack recipe stay in the private
 advisory. The PR explains the flaw well enough to review the fix.
