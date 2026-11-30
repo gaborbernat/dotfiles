@@ -158,8 +158,9 @@ Follow `/pr` on brevity, short examples, inline links and diagrams:
    vulnerability ends the paragraph with `This addresses [draft advisory <report id>](<advisory URL>).` A link to a
    draft advisory only works for people who can see it; that is intended. A bug ends it with `Fixes #<issue>.` so the
    merge closes the issue.
-2. **Example**: a fenced block of a few lines showing the affected call, config or layout and what it gives before and
-   after the fix. It shows the symptom, never the attack steps.
+2. **Example**: as `/pr` asks, the layout commands and the triggering command, then separate **Before:** and **After:**
+   output blocks captured by running the merge base and the PR head. Stand in for the other account with a folder or
+   file the reader owns (or a container with two users), and show the symptom, not a weaponized payload.
 3. **Architecture paragraph**: which component now takes on which responsibility, in a sentence or two, and how that
    matches an existing rule or an upstream tool's behavior (linked) where it does.
 4. **Impact paragraph**: what users, callers and each platform observe now, including new errors, one-off costs such as

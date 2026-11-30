@@ -51,10 +51,12 @@ type.
 ## Description Format
 
 Keep it short and to the point: lead with the change and its effect, say each fact once, and cut filler, hedging,
-restated context and decorative prose. A sentence that names no fact, link or example goes. Every description carries at
-least one short example from the work, a few lines in a fenced block: the config, call or command that misbehaved and
-what it does now, or its actual output. Never invent one. A diagram follows **Diagrams** below: only for a topic complex
-enough that prose struggles, such as several components, an ordering or a branch; a simple change gets none.
+restated context and decorative prose. A sentence that names no fact, link or example goes. Every description carries a
+short example a reader can rerun: the commands that build the folder layout or config, then the command that shows the
+behavior, in one `console` block, followed by separate **Before:** and **After:** blocks holding the output each version
+actually printed. Run both versions to get that output; never invent or hand-edit it beyond masking local paths. A
+diagram follows **Diagrams** below: only for a topic complex enough that prose struggles, such as several components, an
+ordering or a branch; a simple change gets none.
 
 Use plain words a newcomer follows and explain technical jargon instead of assuming it: spell out shorthand such as
 `deps` or `TTL` (`dependencies`, `time to live`), and expand an acronym the reader may not know on first use. Link
