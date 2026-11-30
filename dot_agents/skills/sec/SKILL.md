@@ -132,20 +132,18 @@ the repository's instructions and conventions, add a test that fails before the 
 documentation page the fix makes inaccurate. Run `/simp` over the diff and the repository's checks, commit with
 `/commit`, and push.
 
-Open one public PR per finding with `/pr` for the title format, link and formatting rules, and the body-file workflow.
-For this skill the body follows the structure of [pypa/virtualenv#3427](https://github.com/pypa/virtualenv/pull/3427)
-rather than `/pr`'s product-owner paragraphs, and it names the functions and lines involved:
+Open one public PR per finding with `/pr`, and write its body the way `/pr` asks: from the product owner's point of
+view, not the code's. The code documents itself; a reviewer reads the mechanism in the diff, and the full write-up lives
+in the private advisory or the public issue. Leave out function names, line permalinks and step-by-step mechanics:
 
-1. **Opening paragraph**: what the code did, with a permalink to the old lines at the merge base, what that let happen
-   and to whom, and what happens after the PR. A vulnerability ends the paragraph with
+1. **Opening paragraph**: who was affected, under which setup, and what they could suffer or another user could do to
+   them, then what holds once this merges. A vulnerability ends the paragraph with
    `This addresses [draft advisory <report id>](<advisory URL>).` A link to a draft advisory only works for people who
    can see it; that is intended. A bug ends it with `Fixes #<issue>.` so the merge closes the issue.
-2. **`###` sections on the mechanism**: one per cause or per platform, each titled with its finding (for example
-   `### The retry changed the mode of the link's target`). Explain the old behavior with links to the dependency docs,
-   man pages or source that prove each step, then the new behavior with permalinks to the PR head. Permalinks to new
-   lines need the pushed head SHA: push first, then write the body, and refresh the SHAs whenever the head moves.
-3. **`### Behavior changes`**: what users, callers and each platform observe now, including new errors and the cases the
-   fix does not cover.
+2. **Architecture paragraph**: which component now takes on which responsibility, in a sentence or two, and how that
+   matches an existing rule or an upstream tool's behavior (linked) where it does.
+3. **Impact paragraph**: what users, callers and each platform observe now, including new errors, one-off costs such as
+   a cache refresh, and the cases the fix does not cover.
 4. **Closing line**: `Reported by <reporter>: <report id>.`
 
 Keep exploit material out of the public PR: the reproducer files and step-by-step attack recipe stay in the private
@@ -161,8 +159,7 @@ that differs by platform or input. Never draw a two-node or linear chain that on
 no picture gets none.
 
 - An advisory's **Attack sequence** is always a sequence diagram, from the attacker's preparation to the effect.
-- In a PR, use a sequence diagram when the flaw is an ordering of calls between participants, and a flowchart when it is
-  a decision with branches. Show the old path and the new path in the same diagram.
+- A PR follows `/pr`'s diagram rules: a picture only when the change moves responsibility between components.
 - Sequence diagrams use activations (`+`/`-` on messages, or `activate`/`deactivate`) to show which participant holds
   control and for how long, and `rect` blocks to separate the harmful window from the fixed behavior.
 - Colors must stay legible in GitHub's light and dark themes: soft fills, a saturated stroke, dark text. Use red for the
@@ -223,8 +220,8 @@ Write concise, factual text in a neutral register:
 ## Review and green
 
 1. Review each PR adversarially with `/rev`, by number. It puts its fixes in one commit on top of the head and runs
-   `/style` over the final diff. Skip the `/pr` metadata update in its last step: this PR's body follows **PR** above,
-   not `/pr`'s product-owner format. Re-check the title and body against **PR** afterwards.
+   `/style` over the final diff. Its last step updates the PR with `/pr`; keep the advisory or `Fixes` line and the
+   reporter line from **PR** above, and re-check the title and body against **PR** afterwards.
 2. Drive each PR to green: watch its checks with `gh pr checks <n> --watch`, read the logs of every failure
    (`gh run view <id> --log-failed`), reproduce it locally or on `winvm`, fix the cause in a new commit, and push. Do
    not skip, disable or mark a check optional to make it pass. Retry a job only when its log shows an infrastructure
