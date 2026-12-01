@@ -148,6 +148,11 @@ the repository's instructions and conventions, add a test that fails before the 
 documentation page the fix makes inaccurate. Run `/simp` over the diff and the repository's checks, commit with
 `/commit`, and push.
 
+When the repository keeps its changelog as fragments (towncrier, `changelog.d/`, `news/`), file a vulnerability's fix
+under the security type, such as `+<name>.security.rst`, and a bug's fix under the bug type. Release notes group
+entries by type, so a vulnerability filed as a bug fix reaches users as a routine fix. Leave the advisory id out of the
+fragment: the fragment is public before the advisory is.
+
 Open one public PR per finding with `/pr`, and write its body the way `/pr` asks: from the product owner's point of
 view, not the code's. The code documents itself; a reviewer reads the mechanism in the diff, and the full write-up lives
 in the private advisory or the public issue. Leave out function names, line permalinks and step-by-step mechanics.

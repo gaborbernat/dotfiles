@@ -45,6 +45,11 @@ Work in the repository selected by the user, or the current repository when none
    what you mention where you mention it, on the words that name it (the issue, the code line, the upstream
    documentation), never in a separate list of links.
 
+   Check the changelog fragment's type against what the final diff does, when the repository uses fragments: a fix for a
+   security advisory is a security entry, a new capability is a feature entry, a change users must adapt to (a new
+   error, a different default) is a change entry, and only restoring the intended behavior is a bug fix. Rename a
+   fragment filed under the wrong type.
+
    Keep the PR minimal: it changes only what its purpose and your fixes need. Treat a change outside that scope, in the
    PR or in your own fixes, as a finding and revert it in the fix commit. When the reverted change is valid on its own,
    open it as a separate PR with `/pr` from a new branch on your fork, crediting its original author, and link that PR
