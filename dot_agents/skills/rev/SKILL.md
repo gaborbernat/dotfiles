@@ -18,6 +18,14 @@ Work in the repository selected by the user, or the current repository when none
    adversarially for correctness, performance, and maintainability; investigate plausible failures and fix those
    supported by evidence.
 
+   Before reviewing the code, check the PR's premise. Type annotations are the contract: a PR whose purpose is runtime
+   type validation of a parameter whose annotation already excludes the value (a string passed as a `bool`, a float
+   passed as an `int`) is out of scope, because a type checker flags those calls and ill-typed input may behave
+   unexpectedly. Close it with `gh pr close --comment`, naming the annotation that already covers the case, for example:
+   "The signature already types these options as `bool`, and that annotation is the contract. A type checker flags these
+   calls, so we don't add runtime type checks for them. Thanks for the report." Skip steps 3 to 9 for it. Validation of
+   values the annotation allows, such as a negative `float` timeout, is in scope.
+
 3. Search the project's documentation for the behavior, API, command, or setting changed by the PR. Update every page
    and example that the final diff makes inaccurate or incomplete. In a Diátaxis project, check tutorials, how-to
    guides, reference, and explanation separately, then adjust all affected pages and links. Do not add unrelated
@@ -90,13 +98,13 @@ Work in the repository selected by the user, or the current repository when none
 
    Add a comment or a doc line when a human reader needs it, never only because a reviewer without context asked.
 
-   After any fix, run a new round with a new reviewer. Give it only the lines changed since the previous round and their
-   callers, plus the contested and declined findings with their evidence so it does not raise them again; still withhold
-   your fixes and reasoning. A round is clean when it raises no confirmed blocker or major finding that is not already
-   contested, escalated, or declined; a round whose review did not run is not clean. A fixed finding raised again means
-   the fix failed: reopen it. Stop at the first clean round. Later rounds produce more invented findings than real ones,
-   so after three rounds, or on churn (a new finding at a fix you just applied, which reverting that fix would resolve),
-   stop, report the review as not converged with its open findings, and ask the user whether to rethink the approach.
+   Run one review round. Run a second, with a new reviewer, only when the first raised a confirmed blocker or major
+   finding that you fixed. Give it only the lines changed since the first round and their callers, plus the contested
+   and declined findings with their evidence so it does not raise them again; still withhold your fixes and reasoning. A
+   fixed finding raised again means the fix failed: reopen it. Stop after the second round; report what is still open as
+   not converged and ask the user whether to rethink the approach. Otherwise, after fixing findings, rerun the full test
+   suite and the step 4 passes on the lines you changed instead of reviewing again. A review that did not run is retried
+   once, then reported as not run.
 
 6. Put all fixes in **one new commit on top of the PR's head**. Do not amend, rebase, force-push, or change the PR's
    existing commits. Inspect the staged diff before committing and follow the repository's commit format. If the PR
