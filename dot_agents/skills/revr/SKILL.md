@@ -1,7 +1,6 @@
 ---
 name: revr
 description: Review one pull request, given by number, and draft a GitHub review with comments anchored to diff lines. Use for an adversarial PR review that proposes changes for the user to approve and post, without editing code.
-disable-model-invocation: true
 ---
 
 # revr
