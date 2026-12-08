@@ -41,7 +41,9 @@ jobs:
           python-version: "3.15"
       # The exit-code test runs the rewritten command under bash and zsh, the shells Claude Code uses
       - name: Install zsh
-        run: sudo apt-get install --yes zsh
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes zsh
       - name: Run pytest
         run: |
           uv run --no-project --with pytest==9.2.0 --with pytest-cov python -m pytest \
@@ -61,6 +63,7 @@ jobs:
           python-version: "3.15"
       - name: Install system linters
         run: |
+          sudo apt-get update
           sudo apt-get install --yes fish libcairo2-dev libgirepository-2.0-dev pkg-config
           uv tool install ruff==0.17.4
           # Local runs read the ruff config this repo deploys to ~/.config/ruff
