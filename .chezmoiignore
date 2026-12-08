@@ -99,6 +99,7 @@ enable-immich-update-timer.sh
 {{ if not (and (eq .chezmoi.os "linux") (eq (get .chezmoi.osRelease "id") "fedora")) }}
 .config/systemd
 enable-opener-sock-gc-timer.sh
+install-opener-selinux.sh
 .local/bin/agent-awake
 .local/bin/chatgpt
 .local/bin/code
