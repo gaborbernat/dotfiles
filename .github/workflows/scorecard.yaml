@@ -25,4 +25,4 @@ jobs:
       security-events: write
       statuses: read
     # github-workflows 6.8.3
-    uses: tox-dev/github-workflows/.github/workflows/scorecard.yaml@274e22ea0ef577fc2bd0d4b9a4ac0d96e21e049d
+    uses: tox-dev/github-workflows/.github/workflows/scorecard.yaml@b9f1edf8ded87a4b7cf02bf504b23b3deac0309f # 6.9.0
