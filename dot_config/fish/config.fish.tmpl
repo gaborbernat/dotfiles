@@ -18,6 +18,8 @@ set -gx NPM_CONFIG_PREFIX $HOME/.local
 # Tools that honor BROWSER skip `open`; route them through the et-aware wrapper too.
 set -q ET_VERSION; and set -gx BROWSER $HOME/.local/libexec/et-open/open
 set -gx DEBUG_PRINT_LIMIT 1000000
+# Ghostty installs its terminfo here, outside ncurses' default search path; the trailing colon keeps the defaults.
+set -gx TERMINFO_DIRS $HOME/.local/share/terminfo:
 set -gx MANPAGER "sh -c 'col -bx | bat -l man -p'"
 # /tmp is a small disk; long Claude Code sessions filled it with task output.
 set -gx CLAUDE_CODE_TMPDIR $HOME/.cache/claude-tmp
