@@ -20,7 +20,21 @@ const FOCUS_GRAB_WINDOW_MS = 3000;
 // Steam, Big Picture and every game belong on the TV, whichever monitor launched them; Proton games run in gamescope
 const isGameWindow = (window) => {
     const wmClass = window.get_wm_class() ?? '';
-    return wmClass === 'gamescope' || wmClass.startsWith('steam_app_');
+    return wmClass === 'gamescope' || wmClass.startsWith('steam_app_') || processName(window).startsWith('gamescope');
+};
+// gamescope's nested window can reach the shell without its app id, so its class comes back empty; its process renames
+// itself gamescope-wl
+const processName = (window) => {
+    const pid = window.get_pid();
+    if (pid <= 0) return '';
+    try {
+        const [, contents] = GLib.file_get_contents(`/proc/${pid}/comm`);
+        return new TextDecoder().decode(contents).trim();
+    } catch (error) {
+        // the process can exit between the window event and this read
+        if (error instanceof GLib.Error) return '';
+        throw error;
+    }
 };
 const isSteamWindow = (window) => window.get_wm_class() === 'steam' || isGameWindow(window);
 
