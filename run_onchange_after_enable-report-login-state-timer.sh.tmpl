@@ -1,0 +1,10 @@
+#!/bin/bash
+# Service hash: {{ include "dot_config/systemd/private_user/report-login-state.service" | sha256sum }}
+# Timer hash: {{ include "dot_config/systemd/private_user/report-login-state.timer" | sha256sum }}
+set -euo pipefail
+
+# Linger keeps the timer running after logout, which is exactly when the report matters.
+loginctl enable-linger "${USER}"
+systemctl --user daemon-reload
+systemctl --user enable --now report-login-state.timer
+echo "✅ login state reporter timer enabled"

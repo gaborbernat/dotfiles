@@ -1,0 +1,7 @@
+[Unit]
+Description=Report the PC and Mac mini login state to Home Assistant
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/login-state/env
+ExecStart=%h/.local/bin/report-login-state

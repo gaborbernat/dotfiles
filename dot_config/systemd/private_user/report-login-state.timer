@@ -1,0 +1,10 @@
+[Unit]
+Description=Report the PC and Mac mini login state to Home Assistant every 2 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

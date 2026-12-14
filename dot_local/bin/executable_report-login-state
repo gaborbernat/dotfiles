@@ -1,0 +1,92 @@
+#!/usr/bin/python3
+import json
+import os
+import subprocess
+import urllib.request
+from datetime import UTC, datetime
+
+
+def main() -> None:
+    report = {"reported_at": datetime.now(UTC).isoformat(), "pc": pc_state(), "mac": mac_state()}
+    request = urllib.request.Request(
+        f"http://10.2.0.112:8123/api/webhook/{os.environ['HA_LOGIN_WEBHOOK']}",
+        data=json.dumps(report).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    urllib.request.urlopen(request, timeout=10).close()
+
+
+def pc_state() -> dict[str, object]:
+    sessions = subprocess.run(
+        ["loginctl", "list-sessions", "--no-legend", "--json=short"], capture_output=True, text=True, check=True
+    )
+    graphical = None
+    for session in json.loads(sessions.stdout):
+        if session["user"] != os.environ["USER"]:
+            continue
+        props = subprocess.run(
+            ["loginctl", "show-session", session["session"], "-p", "Type", "-p", "Active", "-p", "LockedHint"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        info = dict(line.split("=", 1) for line in props.stdout.splitlines())
+        if info["Type"] in {"wayland", "x11"} and info["Active"] == "yes":
+            graphical = info
+    keyring_unlocked = keyring_is_unlocked() if graphical else False
+    return {
+        "logged_in": graphical is not None and keyring_unlocked,
+        "session": graphical["Type"] if graphical else None,
+        "keyring_unlocked": keyring_unlocked,
+        "screen_locked": graphical["LockedHint"] == "yes" if graphical else None,
+    }
+
+
+def keyring_is_unlocked() -> bool:
+    locked = subprocess.run(
+        [
+            "busctl",
+            "--user",
+            "get-property",
+            "org.freedesktop.secrets",
+            "/org/freedesktop/secrets/collection/login",
+            "org.freedesktop.Secret.Collection",
+            "Locked",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return locked.returncode == 0 and locked.stdout.strip() == "b false"
+
+
+def mac_state() -> dict[str, object]:
+    # The console owner is root at the login window, and the user once someone has logged in at the screen.
+    probe = subprocess.run(
+        [
+            "ssh",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=5",
+            "mini",
+            "whoami; /usr/bin/stat -f %Su /dev/console; ioreg -n Root -d1 -a | grep -A1 IOConsoleLocked | tail -1",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+    lines = probe.stdout.split()
+    if probe.returncode != 0 or len(lines) < 2:
+        return {"logged_in": None, "console_user": None, "screen_locked": None}
+    return {
+        "logged_in": lines[0] == lines[1],
+        "console_user": lines[1],
+        "screen_locked": lines[2] == "<true/>" if len(lines) > 2 else None,
+    }
+
+
+if __name__ == "__main__":
+    main()
