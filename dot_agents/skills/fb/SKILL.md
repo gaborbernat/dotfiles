@@ -1,6 +1,8 @@
 ---
 name: fb
-description: Address review feedback on one of the user's pull requests. Use when asked to handle, answer, or work through review comments on a PR; it fixes what holds, drafts a reply per thread, and posts nothing without approval.
+description: >-
+  Address review feedback on one of the user's pull requests. Use when asked to handle, answer, or work
+  through review comments on a PR; it fixes what holds, drafts a reply per thread, and posts nothing without approval.
 disable-model-invocation: true
 ---
 

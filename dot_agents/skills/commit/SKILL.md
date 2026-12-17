@@ -1,6 +1,8 @@
 ---
 name: commit
-description: Creates git commits following Commitizen conventions. Use when asked to commit changes, create a commit, or prepare staged changes for commit.
+description: >-
+  Creates git commits following Commitizen conventions. Use when asked to commit changes, create a commit, or
+  prepare staged changes for commit.
 ---
 
 # Commit

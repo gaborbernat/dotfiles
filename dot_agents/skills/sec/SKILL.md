@@ -1,6 +1,10 @@
 ---
 name: sec
-description: Triage a security report the user provides, or the repository's draft security advisories the user points to, validate each finding, open a private GitHub security advisory for every confirmed vulnerability and a public issue for every confirmed bug, then fix each through a PR driven to green after an adversarial review. Use when handed a scanner or researcher report to act on.
+description: >-
+  Triage a security report the user provides, or the repository's draft security advisories the user points
+  to, validate each finding, open a private GitHub security advisory for every confirmed vulnerability and a public
+  issue for every confirmed bug, then fix each through a PR driven to green after an adversarial review. Use when handed
+  a scanner or researcher report to act on.
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,8 @@
 ---
 name: pr
-description: Creates or updates a PR with title, description and labels. Use when asked to create a PR, update a PR, write or improve a PR title/description, or prepare a pull request for review.
+description: >-
+  Creates or updates a PR with title, description and labels. Use when asked to create a PR, update a PR,
+  write or improve a PR title/description, or prepare a pull request for review.
 ---
 
 # PR

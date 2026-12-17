@@ -1,6 +1,8 @@
 ---
 name: drift
-description: Audit a repository's documentation against its current source and report every place where they disagree. Use when asked to check docs for drift, staleness, or accuracy across a whole project rather than one PR's diff.
+description: >-
+  Audit a repository's documentation against its current source and report every place where they disagree.
+  Use when asked to check docs for drift, staleness, or accuracy across a whole project rather than one PR's diff.
 ---
 
 # drift

@@ -1,6 +1,9 @@
 ---
 name: rev
-description: Review and fix one pull request by number, or all open pull requests not authored by the authenticated GitHub user. Use for an adversarial PR review that produces one fix commit per PR, pushes verified fixes, and drives the PR's CI to green.
+description: >-
+  Review and fix one pull request by number, or all open pull requests not authored by the authenticated
+  GitHub user. Use for an adversarial PR review that produces one fix commit per PR, pushes verified fixes, and drives
+  the PR's CI to green.
 ---
 
 # rev
