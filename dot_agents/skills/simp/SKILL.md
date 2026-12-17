@@ -1,6 +1,10 @@
 ---
 name: simp
-description: Simplify and tighten code and tests to a strict house style (concise why-not-what comments, parameterized tests, explicit exports, late/compact definitions, idiomatic typing). Common rules apply to every language; references/python.md adds Python-only mechanics. Use when asked to simplify, tidy, or refactor for style, not to find bugs.
+description: >-
+  Simplify and tighten code and tests to a strict house style (concise why-not-what comments, parameterized
+  tests, explicit exports, late/compact definitions, idiomatic typing). Common rules apply to every language;
+  references/python.md adds Python-only mechanics. Use when asked to simplify, tidy, or refactor for style, not to find
+  bugs.
 ---
 
 # Simp

@@ -27,7 +27,7 @@ repos:
         priority: 2
 
   - repo: https://github.com/scop/pre-commit-shfmt
-    rev: v3.14.1-1
+    rev: v3.15.0-1
     hooks:
       # Templates are not shell until rendered; check-templates lints their output instead.
       - id: shfmt
@@ -68,7 +68,7 @@ repos:
         priority: 4
 
   - repo: https://github.com/biomejs/pre-commit
-    rev: v2.6.9
+    rev: v2.6.10
     hooks:
       # vicinae and Stream Deck rewrite their own JSON, so formatting it only churns the diff
       - id: biome-check
@@ -101,11 +101,11 @@ repos:
     hooks:
       - id: mdformat
         args: [--wrap, "120", --number]
-        additional_dependencies: [mdformat-gfm==1.0.0, mdformat-front-matters==2.0.0]
+        additional_dependencies: [mdformat-gfm==1.0.0, mdformat-front-matters==2.2.0]
         priority: 3
 
   - repo: https://github.com/rvben/rumdl-pre-commit
-    rev: v0.3.10
+    rev: v0.3.11
     hooks:
       - id: rumdl
         args: [--config, "line-length = 120"]

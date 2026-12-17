@@ -1,6 +1,8 @@
 ---
 name: opus-review
-description: Fresh-context reviewer, finding validator, docs auditor or fresh reader. Reports findings with evidence; may write reproducer tests as scratch but never edits tracked files.
+description: >-
+  Fresh-context reviewer, finding validator, docs auditor or fresh reader. Reports findings with evidence;
+  may write reproducer tests as scratch but never edits tracked files.
 model: claude-opus-5-5
 disallowedTools: Agent
 ---

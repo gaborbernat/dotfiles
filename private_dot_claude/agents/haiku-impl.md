@@ -1,6 +1,8 @@
 ---
 name: haiku-impl
-description: Mechanical implementation, search and lookup work handed off by the main session. Use for edits whose design is already decided, file searches, and fact lookups; never for review or validation.
+description: >-
+  Mechanical implementation, search and lookup work handed off by the main session. Use for edits whose
+  design is already decided, file searches, and fact lookups; never for review or validation.
 model: claude-haiku-5-5
 disallowedTools: Agent
 ---

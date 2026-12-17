@@ -1,6 +1,8 @@
 ---
 name: style
-description: Audit every applicable simp and no-slop rule on a PR's final diff, commit message, and report during rev or a requested full style pass.
+description: >-
+  Audit every applicable simp and no-slop rule on a PR's final diff, commit message, and report during rev or
+  a requested full style pass.
 ---
 
 # style
