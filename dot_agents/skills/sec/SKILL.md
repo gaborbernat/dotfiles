@@ -167,9 +167,9 @@ Follow `/pr` on brevity, short examples, inline links and diagrams:
    vulnerability ends the paragraph with `This addresses [draft advisory <report id>](<advisory URL>).` A link to a
    draft advisory only works for people who can see it; that is intended. A bug ends it with `Fixes #<issue>.` so the
    merge closes the issue.
-2. **Example**: as `/pr` asks, the layout commands and the triggering command, then separate **Before:** and **After:**
-   output blocks captured by running the merge base and the PR head. Stand in for the other account with a folder or
-   file the reader owns (or a container with two users), and show the symptom, not a weaponized payload.
+2. Include an **example** only when the output rule in `/pr` applies. Run the example on the merge base and the PR head.
+   Stand in for the other account with a folder or file the reader owns (or a container with two users). Show the
+   symptom and omit any weaponized payload.
 3. **Architecture paragraph**: which component now takes on which responsibility, in a sentence or two, and how that
    matches an existing rule or an upstream tool's behavior (linked) where it does.
 4. **Impact paragraph**: what users, callers and each platform observe now, including new errors, one-off costs such as
@@ -242,11 +242,11 @@ Write concise, factual text in a neutral register:
   sentence nothing proves comes out.
 - Prefer short declarative sentences with concrete subjects: the function, the file, the account, the command.
 - Keep each text as short as its facts allow: say each fact once and cut filler and restated context. Show a real
-  example from the reproduction (the input, the command, its output) instead of describing it, and a diagram only where
-  **Diagrams** says it helps. Use plain words a newcomer follows and explain technical jargon instead of assuming it:
-  spell out shorthand such as `deps` or `TTL` (`dependencies`, `time to live`), and expand an acronym the reader may not
-  know on first use. Link what you mention where you mention it, on the words that name it (the issue, the code line,
-  the upstream documentation), never in a separate list of links.
+  example from the reproduction (the input, the command, its output) where the format calls for one. Include a diagram
+  only where **Diagrams** says it helps. Use plain words a newcomer follows and explain technical jargon instead of
+  assuming it: spell out shorthand such as `deps` or `TTL` (`dependencies`, `time to live`), and expand an acronym the
+  reader may not know on first use. Link what you mention where you mention it, on the words that name it (the issue,
+  the code line, the upstream documentation), never in a separate list of links.
 
 ## Review and green
 
