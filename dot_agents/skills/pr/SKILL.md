@@ -53,12 +53,16 @@ type.
 ## Description Format
 
 Keep it short and to the point: lead with the change and its effect, say each fact once, and cut filler, hedging,
-restated context and decorative prose. A sentence that names no fact, link or example goes. Every description carries a
-short example a reader can rerun: the commands that build the folder layout or config, then the command that shows the
-behavior, in one `console` block, followed by separate **Before:** and **After:** blocks holding the output each version
-actually printed. Run both versions to get that output; never invent or hand-edit it beyond masking local paths. A
-diagram follows **Diagrams** below: only for a topic complex enough that prose struggles, such as several components, an
-ordering or a branch; a simple change gets none.
+restated context and decorative prose. A sentence that names no fact, link or example goes.
+
+Include **Before** and **After** blocks only when the change affects what the tool writes to stdout or stderr, or what a
+function or method returns. Otherwise omit the example. Skip output from commands used only to inspect the change or
+verify it, such as a configuration query, a diff or a test run.
+
+When the rule applies, show the setup and the command or call in one short `console` block. Run it on both versions and
+show the actual output or return value for each. Mask local paths if needed. Leave the results unchanged otherwise.
+
+Follow **Diagrams** below when several components, an ordering or a branch make the change hard to explain in prose.
 
 Use plain words a newcomer follows and explain technical jargon instead of assuming it: spell out shorthand such as
 `deps` or `TTL` (`dependencies`, `time to live`), and expand an acronym the reader may not know on first use. Link
