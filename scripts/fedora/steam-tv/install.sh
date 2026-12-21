@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 
 workdir=$(mktemp -d)
 trap 'rm -rf "${workdir}"' EXIT
-sed -n 's/^\([A-Z_]*\)=\(.*\)$/s|@\1@|\2|g/p' ids.conf >"${workdir}/ids.sed"
+sed -n 's/^\([A-Z_]*\)=\(.*\)$/s#@\1@#\2#g/p' ids.conf >"${workdir}/ids.sed"
 for file in steam-tv-trigger steam-tv steam-tv-off 99-steam-tv.rules; do
     sed --file="${workdir}/ids.sed" "${file}" >"${workdir}/${file}"
 done
