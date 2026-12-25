@@ -34,6 +34,8 @@ install-apt-packages.sh
 .local/bin/audio-cycle
 .local/bin/deck-weather
 .local/bin/order-monitors
+.local/bin/steam-gamescope-pins
+.config/systemd/user/steam-gamescope-pins.service
 .local/share/applications
 .local/share/gnome-shell
 .local/share/vicinae
@@ -47,6 +49,7 @@ enable-vscode-repo.sh
 configure-fedora-keyboard.sh
 configure-fedora-tuxtalk.sh
 configure-fedora-monitors.sh
+enable-steam-gamescope-pins.sh
 configure-fedora-gamemode.sh
 configure-fedora-panel.sh
 configure-fedora-sudo-timeout.sh

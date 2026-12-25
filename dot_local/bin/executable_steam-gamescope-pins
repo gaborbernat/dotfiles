@@ -1,0 +1,95 @@
+#!/usr/bin/python3
+"""Force the gamescope Proton tool on installed games that Valve pins to Proton Experimental."""
+
+import pathlib
+import re
+import struct
+import subprocess
+import sys
+from typing import Final
+
+STEAM: Final = pathlib.Path.home() / ".local/share/Steam"
+TOOL: Final = "proton_experimental_gamescope"
+# Valve's per-game pin outranks the default tool (priority 75) but not a per-game choice made by the user
+USER_PRIORITY: Final = "250"
+STEAMPLAY_MANIFESTS_APPID: Final = 891390
+
+
+def main() -> None:
+    # Steam rewrites config.vdf from memory on exit, so an edit made while it runs is lost
+    if subprocess.run(["pgrep", "-x", "steam"], capture_output=True, check=False).returncode == 0:
+        sys.exit("steam-gamescope-pins: Steam is running; run this before Steam starts")
+    pins = valve_pins()
+    installed = installed_apps()
+    wanted = sorted(app for app in installed if pins.get(app) == "proton-experimental")
+    for app in sorted(set(installed) & pins.keys() - set(wanted)):
+        print(f"{installed[app]} ({app}) is pinned to {pins[app]!r}; left without gamescope")
+    config = STEAM / "config/config.vdf"
+    text = config.read_text()
+    block = re.search(r'(\n(\t+)"CompatToolMapping"\n\2\{\n)(.*?)(\n\2\})', text, re.DOTALL)
+    if block is None:
+        sys.exit(f"steam-gamescope-pins: no CompatToolMapping in {config}")
+    indent = block[2] + "\t"
+    mapped = set(re.findall(rf'^{indent}"(\d+)"$', block[3], re.MULTILINE))
+    entries = "".join(
+        f'\n{indent}"{app}"\n{indent}{{\n{indent}\t"name"\t\t"{TOOL}"\n{indent}\t"config"\t\t""\n'
+        f'{indent}\t"priority"\t\t"{USER_PRIORITY}"\n{indent}}}'
+        for app in wanted
+        if app not in mapped
+    )
+    if entries:
+        config.write_text(text[: block.end(3)] + entries + text[block.end(3) :])
+    for app in wanted:
+        print(f"{installed[app]} ({app}) runs in gamescope{'' if app in mapped else ' (pinned now)'}")
+
+
+def valve_pins() -> dict[str, str]:
+    marker: Final = b"\x00\x00\x00\x00\x00\x02\x01\x00\x00\x00" + struct.pack("<i", STEAMPLAY_MANIFESTS_APPID)
+    for shard in (STEAM / "appcache/appinfo").glob("appinfo_*.vdf"):
+        data = shard.read_bytes()
+        if (start := data.find(marker)) < 0:
+            continue
+        # Keys in the binary KeyValues are indexes into the shard's string table, which starts with appinfo, appid
+        table = data.find(b"appinfo\x00appid\x00")
+        keys = data[table:start].split(b"\x00")
+        tree, _ = _parse(data, start, [key.decode(errors="replace") for key in keys])
+        return {app: entry["tool"] for app, entry in tree["appinfo"]["extended"]["app_mappings"].items()}
+    sys.exit("steam-gamescope-pins: Steam Play manifests not found in the app info cache")
+
+
+def _parse(data: bytes, offset: int, keys: list[str]) -> tuple[dict, int]:
+    node: dict = {}
+    while (kind := data[offset]) != 0x08:
+        key = keys[struct.unpack_from("<i", data, offset + 1)[0]]
+        offset += 5
+        match kind:
+            case 0x00:
+                node[key], offset = _parse(data, offset, keys)
+            case 0x01:
+                end = data.index(b"\x00", offset)
+                node[key], offset = data[offset:end].decode(errors="replace"), end + 1
+            case 0x02:
+                node[key], offset = struct.unpack_from("<i", data, offset)[0], offset + 4
+            case 0x07:
+                node[key], offset = struct.unpack_from("<Q", data, offset)[0], offset + 8
+            case _:
+                msg = f"unknown KeyValues type {kind:#x} at {offset}"
+                raise ValueError(msg)
+    return node, offset + 1
+
+
+def installed_apps() -> dict[str, str]:
+    libraries = re.findall(r'^\t\t"path"\t\t"(.*)"$', (STEAM / "config/libraryfolders.vdf").read_text(), re.MULTILINE)
+    apps: dict[str, str] = {}
+    for library in libraries:
+        for manifest in pathlib.Path(library, "steamapps").glob("appmanifest_*.acf"):
+            text = manifest.read_text(errors="replace")
+            if (app := re.search(r'^\t"appid"\t\t"(\d+)"$', text, re.MULTILINE)) and (
+                name := re.search(r'^\t"name"\t\t"(.*)"$', text, re.MULTILINE)
+            ):
+                apps[app[1]] = name[1]
+    return apps
+
+
+if __name__ == "__main__":
+    main()

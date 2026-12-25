@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Valve-pinned Proton Experimental games in gamescope
+# GNOME autostarts Steam after graphical-session.target, and Steam must not be running while its config is edited
+Before=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/steam-gamescope-pins
+
+[Install]
+WantedBy=graphical-session-pre.target
