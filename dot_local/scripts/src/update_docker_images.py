@@ -18,12 +18,15 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
-from typing import Final, NotRequired, TypedDict
+from typing import TYPE_CHECKING, Final, NotRequired, TypedDict
 
 from rich import box
 from rich.console import Console
 from rich.live import Live
 from rich.table import Table
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 _CONSOLE: Final = Console()
 
@@ -103,15 +106,18 @@ def bulk_inspect(image_ids: list[str]) -> dict[str, InspectedImage]:
         capture_output=True,
         text=True,
     )
-    if result.returncode:
+    # An image removed between listing and inspecting only drops out of the batch; Docker still prints the rest.
+    if result.returncode and any("No such image" not in line for line in result.stderr.splitlines() if line.strip()):
         msg = f"docker image inspect failed: {short_error(result.stderr)}"
         raise RuntimeError(msg)
-    entries: Final[list[DockerInspect]] = json.loads(result.stdout)
+    entries: Final[list[DockerInspect]] = json.loads(result.stdout or "[]")
     return {
         entry["Id"]: InspectedImage(
             repo_digests=set(entry.get("RepoDigests") or []),
             created=parse_created(entry.get("Created", "")),
-            platform=f"{entry.get('Os', '')}/{entry.get('Architecture', '')}",
+            platform="/".join(
+                part for part in (entry.get("Os", ""), entry.get("Architecture", ""), entry.get("Variant", "")) if part
+            ),
             pulled_from={pull["Repository"] for pull in (entry.get("Identity") or {}).get("Pull") or []},
             locally_built=bool((entry.get("Identity") or {}).get("Build")),
         )
@@ -134,6 +140,7 @@ class DockerInspect(TypedDict):
     Created: NotRequired[str]
     Os: NotRequired[str]
     Architecture: NotRequired[str]
+    Variant: NotRequired[str]
     Identity: NotRequired[DockerIdentity | None]
 
 
@@ -198,7 +205,7 @@ def update_registry_images(images: list[ImageStatus]) -> None:
     for future, status in futures.items():
         try:
             future.result()
-        except Exception as exc:  # ruff: ignore[blind-except]  # report per-image failure
+        except Exception as exc:  # ruff: ignore[catch-exception-or-base-exception]  # report per-image failure
             with lock:
                 status.state = "error"
                 status.detail = str(exc)
@@ -222,6 +229,7 @@ def render(images: list[ImageStatus], lock: threading.Lock) -> Table:
         "up to date": "blue",
         "updated": "green",
         "unreachable": "yellow",
+        "local only": "dim",
         "failed": "red",
         "error": "red",
     }
@@ -276,7 +284,10 @@ def format_duration(duration: float | None) -> str:
 
 def process_image(status: ImageStatus, lock: threading.Lock) -> None:
     started: Final = time.monotonic()
-    remote, reason = registry_digest(status.image)
+    remote, reason = registry_digest(status, lock)
+    if reason == _NOT_ON_REGISTRY:
+        finish(status, lock, "local only", started, reason)
+        return
     if remote is None:
         finish(status, lock, "unreachable", started, reason)
         return
@@ -285,7 +296,7 @@ def process_image(status: ImageStatus, lock: threading.Lock) -> None:
         return
     with lock:
         status.state = "pulling"
-    ok, error, downloaded = docker_pull(status.image)
+    ok, error, downloaded = docker_pull(status.image, status, lock)
     if not ok:
         finish(status, lock, "failed", started, error)
         return
@@ -294,19 +305,55 @@ def process_image(status: ImageStatus, lock: threading.Lock) -> None:
     )
 
 
-def registry_digest(image: str) -> tuple[str | None, str]:
+# Docker Hub throttles its token endpoint per account, so a handful of concurrent lookups finishes sooner than
+# dozens that keep getting refused.
+_REGISTRY_SLOTS: Final = threading.Semaphore(4)
+_NOT_ON_REGISTRY: Final = "not on registry"
+
+
+def registry_digest(status: ImageStatus, lock: threading.Lock) -> tuple[str | None, str]:
+    # A single-platform image of another architecture (i386/alpine on an amd64 host) only resolves for its own
+    # platform; the lookup would otherwise ask for the host's.
+    os_name, arch, *variant = status.platform.split("/")
     if shutil.which("crane"):
-        command = ["crane", "digest", image]
+        command = ["crane", "digest", "--platform", status.platform, status.image]
     elif shutil.which("skopeo"):
-        command = ["skopeo", "inspect", "--no-tags", "--format", "{{.Digest}}", f"docker://{image}"]
+        command = [
+            "skopeo",
+            "inspect",
+            "--no-tags",
+            "--override-os",
+            os_name,
+            "--override-arch",
+            arch,
+            *(["--override-variant", variant[0]] if variant else []),
+            "--format",
+            "{{.Digest}}",
+            f"docker://{status.image}",
+        ]
     else:
         return None, "crane or skopeo not installed"
-    result: Final = subprocess.run(command, check=False, capture_output=True, text=True)
+    delays: Final = backoff_delays()
+    attempt = 0
+    while True:
+        with _REGISTRY_SLOTS:
+            result = subprocess.run(command, check=False, capture_output=True, text=True)
+        if result.returncode == 0 or not (rate_limited(result.stderr) or auth_throttled(result.stderr, attempt)):
+            break
+        attempt += 1
+        wait_out_rate_limit(status, lock, "checking", next(delays))
     if result.returncode == 0 and (digest := result.stdout.strip()):
+        if canonical_repo(status.image.rsplit(":", 1)[0]).startswith("docker.io/"):
+            _LOGIN_WORKED.set()
         return digest, ""
+    # Signed in, Docker Hub answers "denied" for a repository that does not exist, such as a local build Docker
+    # recorded as pulled; there is nothing to update.
+    if "requested access to the resource is denied" in result.stderr.lower():
+        return None, _NOT_ON_REGISTRY
     if any(token in result.stderr.lower() for token in ("unauthorized", "401", "denied", "403", "forbidden")):
         return None, "auth required"
-    return None, short_error(result.stderr)
+    # skopeo nests the cause at the end ("parsing image name ...: fetching manifest ...: <cause>").
+    return None, short_error(result.stderr.rsplit(": ", 1)[-1])
 
 
 def finish(status: ImageStatus, lock: threading.Lock, state: str, started: float, detail: str = "") -> None:
@@ -316,7 +363,56 @@ def finish(status: ImageStatus, lock: threading.Lock, state: str, started: float
         status.duration = time.monotonic() - started
 
 
-def docker_pull(image: str) -> tuple[bool, str, int]:
+def rate_limited(output: str) -> bool:
+    lowered: Final = output.lower()
+    return any(token in lowered for token in ("toomanyrequests", "too many requests", "429"))
+
+
+# Under parallel load Docker Hub's token endpoint rejects valid credentials, so a few retries tell throttling apart
+# from a wrong login.
+_AUTH_RETRIES: Final = 8
+
+
+# Set once any lookup gets a token: the login is then known good, so later token refusals are throttling however long
+# they last.
+_LOGIN_WORKED: Final = threading.Event()
+
+
+def auth_throttled(output: str, attempt: int) -> bool:
+    return (_LOGIN_WORKED.is_set() or attempt < _AUTH_RETRIES) and "unable to retrieve auth token" in output.lower()
+
+
+# Docker Hub refills its pull quota gradually, so waiting and retrying finishes every image instead of failing the
+# ones that hit the limit.
+def backoff_delays() -> Iterator[float]:
+    delay = 5.0
+    while True:
+        yield delay
+        delay = min(delay * 2, 300.0)
+
+
+def wait_out_rate_limit(status: ImageStatus, lock: threading.Lock, state: str, delay: float) -> None:
+    with lock:
+        status.state = state
+        status.detail = f"rate limited, retrying in {delay:.0f}s"
+    time.sleep(delay)
+    with lock:
+        status.detail = ""
+
+
+def docker_pull(image: str, status: ImageStatus, lock: threading.Lock) -> tuple[bool, str, int]:
+    delays: Final = backoff_delays()
+    attempt = 0
+    while not (pulled := docker_pull_once(image))[0] and (
+        rate_limited(pulled[1]) or auth_throttled(pulled[1], attempt)
+    ):
+        attempt += 1
+        wait_out_rate_limit(status, lock, "pulling", next(delays))
+    ok, output, downloaded = pulled
+    return ok, "" if ok else short_error(output), downloaded
+
+
+def docker_pull_once(image: str) -> tuple[bool, str, int]:
     # A pty makes docker emit per-layer progress ("Downloading [..] done/total"); summing each layer's total yields
     # the downloaded bytes, which the non-tty capture_output never prints.
     download: Final = re.compile(r"([0-9a-f]{6,}): Downloading\s+\[[^\]]*\]\s+[0-9.]+[A-Za-z]+/([0-9.]+[A-Za-z]+)")
@@ -344,7 +440,7 @@ def docker_pull(image: str) -> tuple[bool, str, int]:
         os.close(fd)
     if os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0:
         return True, "", sum(layer_totals.values())
-    return False, short_error("".join(output)), 0
+    return False, "".join(output), 0
 
 
 def parse_size(text: str) -> int:
