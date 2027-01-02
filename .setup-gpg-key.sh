@@ -10,7 +10,7 @@ if ! command -v gpg &>/dev/null; then
     brew install gnupg >&2
 fi
 
-if gpg --list-secret-keys --keyid-format short 2>/dev/null | grep -q "^sec"; then
+if gpg --list-secret-keys --keyid-format short 2>/dev/null | grep "^sec" >/dev/null; then
     gpg --list-secret-keys --keyid-format short
     exit 0
 fi

@@ -1,10 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 
-if ! distrobox list | grep -Eq '^[[:xdigit:]]+[[:space:]]*\|[[:space:]]*claude-desktop[[:space:]]*\|'; then
+if ! distrobox list | grep -E '^[[:xdigit:]]+[[:space:]]*\|[[:space:]]*claude-desktop[[:space:]]*\|' >/dev/null; then
     if ! distrobox create --name claude-desktop --image docker.io/library/debian:13 \
         --additional-packages 'curl ca-certificates gnupg' --yes; then
-        distrobox list | grep -Eq '^[[:xdigit:]]+[[:space:]]*\|[[:space:]]*claude-desktop[[:space:]]*\|'
+        distrobox list | grep -E '^[[:xdigit:]]+[[:space:]]*\|[[:space:]]*claude-desktop[[:space:]]*\|' >/dev/null
     fi
 fi
 

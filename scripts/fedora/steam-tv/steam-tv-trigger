@@ -1,6 +1,7 @@
 #!/usr/bin/bash
 # Turns the TV on and opens Steam Big Picture for the seat0 user when an Xbox controller connects.
 set -euo pipefail
+shopt -s inherit_errexit
 
 seat_user() {
     /usr/bin/loginctl list-sessions --json=short |

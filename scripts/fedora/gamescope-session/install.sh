@@ -1,6 +1,7 @@
 #!/usr/bin/bash
 # Installs the SteamOS-style Big Picture login session, in which Gamescope drives the LG TV directly with HDR.
 set -euo pipefail
+shopt -s inherit_errexit
 
 readonly STATE=/usr/local/share/gamescope-session-local
 readonly MANIFEST="${STATE}/installed-files"
