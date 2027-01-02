@@ -15,12 +15,12 @@ title=$(printf '\033]2;%s %s Claude\007' "${safe_emoji}" "${safe_dir}")
 if ! { printf '%s' "${title}" >/dev/tty; } 2>/dev/null; then
     pid=${PPID}
     while [ -n "${pid}" ] && [ "${pid}" != "1" ]; do
-        tty=$(ps -o tty= -p "${pid}" 2>/dev/null | tr -d ' ')
+        tty=$(ps -o tty= -p "${pid}" 2>/dev/null | tr -d ' ' || true)
         if [ -n "${tty}" ] && [ "${tty}" != "??" ]; then
             { printf '%s' "${title}" >"/dev/${tty}"; } 2>/dev/null
             break
         fi
-        pid=$(ps -o ppid= -p "${pid}" 2>/dev/null | tr -d ' ')
+        pid=$(ps -o ppid= -p "${pid}" 2>/dev/null | tr -d ' ' || true)
     done
 fi
 

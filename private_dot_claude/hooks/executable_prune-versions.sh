@@ -22,7 +22,7 @@ pinned=$(
         done
     else
         # shellcheck disable=SC2009 # macOS pgrep cannot print the executable path that ps comm reports
-        ps -axo comm= | grep "^${versions_dir}/"
+        ps -axo comm= | grep "^${versions_dir}/" || true
     fi
     app_binary="${HOME}/.local/share/claude/ClaudeCode.app/Contents/MacOS/claude"
     if [ -e "${app_binary}" ]; then
@@ -32,7 +32,7 @@ pinned=$(
 protected=$(
     printf '%s\n' "${pinned}" | sed 's|.*/||'
     # shellcheck disable=SC2012 # no find or stat invocation sorts by mtime on both macOS and Linux
-    ls -t "${versions_dir}" | head -n 2
+    ls -t "${versions_dir}" | head -n 2 || true
 )
 
 pruned=""
