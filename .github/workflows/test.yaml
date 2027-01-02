@@ -65,7 +65,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes fish libcairo2-dev libgirepository-2.0-dev pkg-config
-          uv tool install ruff==0.17.4
+          uv tool install ruff==0.17.8
           # Local runs read the ruff config this repo deploys to ~/.config/ruff
           install -D --mode=0644 dot_config/ruff/ruff.toml ~/.config/ruff/ruff.toml
       # check-templates renders through chezmoi with this host's data, and systemd-analyze verify needs the units'
